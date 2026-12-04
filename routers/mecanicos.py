@@ -6,7 +6,9 @@ from typing import List
 
 from core.database import obtener_bd
 from models.mecanico import Mecanico as MecanicoModel
+from models.usuario import Usuario as UsuarioModel
 from schemas.mecanicos import MecanicoCreate, MecanicoResponse
+from dependencias import requerir_gerente
 
 router = APIRouter(prefix="/mecanicos", tags=["Gestión de Mecánicos"])
 
@@ -21,7 +23,7 @@ async def obtener_mecanicos(db: AsyncSession = Depends(obtener_bd)):
 # ================= GET: Obtener mecánico por ID =================
 @router.get("/{mecanico_id}", response_model=MecanicoResponse)
 async def obtener_mecanico_por_id(
-    mecanico_id: int, 
+    mecanico_id: int,
     db: AsyncSession = Depends(obtener_bd)
 ):
     sentencia = select(MecanicoModel).where(MecanicoModel.id == mecanico_id)
@@ -34,10 +36,11 @@ async def obtener_mecanico_por_id(
     return mecanico
 
 
-# ================= POST: Registrar nuevo mecánico =================
+# ================= POST: Registrar nuevo mecánico (solo gerente) =================
 @router.post("/", response_model=MecanicoResponse, status_code=201)
 async def crear_mecanico(
-    mecanico: MecanicoCreate, 
+    mecanico: MecanicoCreate,
+    usuario: UsuarioModel = Depends(requerir_gerente),
     db: AsyncSession = Depends(obtener_bd)
 ):
     # Validamos que el documento no esté registrado previamente
@@ -59,10 +62,11 @@ async def crear_mecanico(
     return nuevo_mecanico
 
 
-# ================= DELETE: Desactivar mecánico (Soft Delete) =================
+# ================= DELETE: Desactivar mecánico (solo gerente) =================
 @router.delete("/{mecanico_id}", status_code=204)
 async def desactivar_mecanico(
-    mecanico_id: int, 
+    mecanico_id: int,
+    usuario: UsuarioModel = Depends(requerir_gerente),
     db: AsyncSession = Depends(obtener_bd)
 ):
     sentencia = select(MecanicoModel).where(MecanicoModel.id == mecanico_id)

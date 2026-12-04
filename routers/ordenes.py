@@ -11,7 +11,8 @@ from models.orden_repuesto import OrdenRepuesto as OrdenRepuestoModel
 from models.factura import Factura as FacturaModel
 from typing import Optional, List
 from schemas.ordenes import OrdenCreate, OrdenPatch, OrdenResponse, AgregarRepuestoOrden, RepuestoEnOrdenResponse
-from dependencias import verificar_api_key, parametros_paginacion
+from dependencias import obtener_usuario_actual, requerir_gerente, parametros_paginacion
+from models.usuario import Usuario as UsuarioModel
 from sqlalchemy.orm import joinedload
 
 router = APIRouter(prefix="/ordenes", tags=["Gestionar ordenes"])
@@ -56,7 +57,7 @@ async def obtener_orden_por_id(
 @router.post("/", status_code=201)
 async def crear_orden(
     orden: OrdenCreate,
-    api_key: str = Depends(verificar_api_key),
+    usuario: UsuarioModel = Depends(obtener_usuario_actual),
     db: AsyncSession = Depends(obtener_bd)
 ):
     consulta_mec = select(MecanicoModel).where(MecanicoModel.id == orden.mecanico_id)
@@ -86,6 +87,7 @@ async def crear_orden(
 @router.delete("/{placa}", status_code=204)
 async def eliminar_orden(
     placa: str,
+    usuario: UsuarioModel = Depends(requerir_gerente),
     db: AsyncSession = Depends(obtener_bd)
 ):
     sentencia = select(OrdenModel).where(OrdenModel.placa == placa)
@@ -104,6 +106,7 @@ async def eliminar_orden(
 async def actualizacion_parcial(
     orden_id: int,
     orden_patch: OrdenPatch,
+    usuario: UsuarioModel = Depends(obtener_usuario_actual),
     db: AsyncSession = Depends(obtener_bd)
 ):
     res = await db.execute(select(OrdenModel).where(OrdenModel.id == orden_id))
